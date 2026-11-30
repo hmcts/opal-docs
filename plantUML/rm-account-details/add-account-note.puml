@@ -4,10 +4,18 @@ actor "User" as user
 participant "Add account note\n<i>UI</i>" as page <<UI Page>> #lightskyblue
 participant "Add Account Note\nPOST /notes" as api <<RM API>> #lightgreen
 database "Maintenance Database" as db #Yellow
-user -> page ++: Save note
-page -> api ++: Add Account Note\nBody: account record type and ID; note type NT; note text
-api -> db ++: Save note against the account
-db --> api --: Saved Account Note
-api --> page --: Saved Account Note
-page --> user --: Confirm saved; return to At a Glance
+user -> page: Open note form
+page -> page: Retain receiving account version
+user -> page: Enter note and save
+page -> api: POST /notes\nHeaders: If-Match; Business-Unit-Id\nBody: account record type and ID; note type NT; note text
+api -> db: Lock receiving account and check its version\nRespondent: respondent_accounts\nApplicant or Minor Creditor: creditor_accounts
+alt Version matches
+  api -> db: Insert note and increment receiving account version\nin one transaction
+  db --> api: Committed note ID
+  api --> page: Created note ID
+  page --> user: Confirm saved and return to refreshed At a Glance
+else Version changed
+  api --> page: 409 Conflict
+  page --> user: Keep entered text and show refreshed account for review\nbefore user chooses to resubmit
+end
 @enduml
