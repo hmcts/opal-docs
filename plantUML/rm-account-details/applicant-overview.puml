@@ -6,12 +6,12 @@ participant "Get Applicant Account Header Summary\nGET /applicant-accounts/{appl
 participant "Get Applicant Account At a Glance\nGET /applicant-accounts/{applicantAccountId}/at-a-glance" as atAGlance <<RM API>> #lightgreen
 database "Maintenance Database" as db #Yellow
 user -> page ++: Open account
-page -> headerApi ++: Get Applicant Account Header Summary\nPath: applicantAccountId; Query: respondentAccountId
-headerApi -> db ++: Retrieve Applicant Header Summary\nand applicantAccountPartyId (respondent_account_party_id)\nfor applicantAccountId and respondentAccountId
+page -> headerApi ++: Get Applicant Account Header Summary\nPath: applicantAccountId
+headerApi -> db ++: Retrieve Applicant Header Summary\nand applicantAccountPartyId (respondent_account_party_id)\nby applicantAccountId via the published Applicant association
 db --> headerApi --: Applicant Header Summary\napplicantAccountPartyId (respondent_account_party_id)
 headerApi --> page --: Applicant Header Summary\napplicantAccountPartyId
-page -> atAGlance ++: Get Applicant Account At a Glance\nPath: applicantAccountId; Query: respondentAccountId
-atAGlance -> db ++: Retrieve Applicant At a Glance summary\nfor applicantAccountId and respondentAccountId
+page -> atAGlance ++: Get Applicant Account At a Glance\nPath: applicantAccountId
+atAGlance -> db ++: Retrieve Applicant At a Glance summary\nby applicantAccountId via the published Applicant association
 db --> atAGlance --: Applicant At a Glance summary
 atAGlance --> page --: Applicant At a Glance summary
 page --> user --: Display header and At a Glance

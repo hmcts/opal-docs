@@ -6,14 +6,16 @@ participant "Get Applicant Account\nGET /applicant-accounts/{applicantAccountId}
 participant "Update Applicant Account\nPATCH /applicant-accounts/{applicantAccountId}" as amend <<RM API>> #lightgreen
 database "Maintenance Database" as db #Yellow
 user -> page ++: Open Applicant tab
-page -> read ++: Get Applicant Account\nPath: applicantAccountId; Query: respondentAccountId
-read -> db ++: Retrieve Applicant details and applicantAccountPartyId\n(respondent_account_party_id)\nfor applicantAccountId and respondentAccountId
+page -> read ++: Get Applicant Account\nPath: applicantAccountId
+read -> db ++: Retrieve Applicant details and applicantAccountPartyId\n(respondent_account_party_id)\nby applicantAccountId via the published Applicant association
 db --> read --: Applicant Account and account version\napplicantAccountPartyId (respondent_account_party_id)\nrespondentAccountId; partyId (party_id)
 read --> page --: Applicant Account and account version\napplicantAccountPartyId; respondentAccountId; partyId
 page --> user --: Display Applicant details
 user -> page ++: Select Change, edit details and save
-page -> amend ++: Update Applicant Account\napplicantAccountId\nBody: applicantDetails; respondentAccountId\napplicantAccountPartyId; partyId\nHeader: If-Match
+page -> amend ++: Update Applicant Account\napplicantAccountId\nBody: applicantDetails\nHeader: If-Match
 group One database transaction
+amend -> db ++: Resolve linked Respondent and party from Applicant account
+db --> amend --: Stored account associations
 amend -> amend: Check account version
 amend -> db ++: Capture values for audit\np_audit_initialise
 db --> amend --: Audit started
