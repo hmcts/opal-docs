@@ -1,0 +1,27 @@
+@startuml
+title Major Creditor search
+actor "User" as user
+participant "Major Creditors tab\n<i>UI</i>" as page <<UI Page>> #lightskyblue
+participant "Get Major Creditors\nGET /major-creditors" as majorApi <<RM API>> #lightgreen
+participant "Major Creditor Account Details\n<i>UI</i>" as detailsPage <<UI Page>> #lightskyblue
+participant "Get Major Creditor Account Header Summary\nGET /major-creditor-accounts/{creditorAccountId}/header-summary" as headerApi <<RM API>> #lightgreen
+participant "Get Major Creditor Account At a Glance\nGET /major-creditor-accounts/{creditorAccountId}/at-a-glance" as glanceApi <<RM API>> #lightgreen
+database "RM Database" as db #Yellow
+user -> page : Open Major Creditors tab
+page -> majorApi ++ : Get Major Creditors for the agreed Business Unit
+majorApi -> db ++ : Read Major Creditors and associated account IDs
+db --> majorApi -- : Major Creditor references and account IDs
+majorApi --> page -- : Reference IDs, names and creditor account IDs
+page --> user : Display Major Creditor list
+user -> page : Select Major Creditor and search
+page -> detailsPage : Open account using creditorAccountId
+detailsPage -> headerApi ++ : Get header using creditorAccountId
+headerApi -> db ++ : Retrieve account header
+db --> headerApi -- : Header details
+headerApi --> detailsPage -- : Header
+detailsPage -> glanceApi ++ : Get At a glance using creditorAccountId
+glanceApi -> db ++ : Retrieve account summary and payment method
+db --> glanceApi -- : At a glance details
+glanceApi --> detailsPage -- : At a glance
+detailsPage --> user : Display Major Creditor Account Details
+@enduml
