@@ -1,0 +1,18 @@
+@startuml
+title Open Respondent tab from Search results
+actor "User" as user
+participant "Account Details\nRespondent tab\n<i>UI</i>" as page <<UI Page>> #lightskyblue
+participant "Get Respondent Account Header Summary\nGET /respondent-accounts/{respondentAccountId}/header-summary" as headerApi <<RM API>> #lightgreen
+participant "Get Respondent Account Party\nGET /respondent-accounts/{respondentAccountId}/respondent-account-party" as partyApi <<RM API>> #lightgreen
+database "RM Database" as db #Yellow
+user -> page : Open selected Respondent account
+page -> headerApi ++ : Get header using respondentAccountId
+headerApi -> db ++ : Retrieve authorised header
+db --> headerApi -- : Header details
+headerApi --> page -- : Header
+page -> partyApi ++ : Load Respondent tab
+partyApi -> db ++ : Retrieve Respondent account party
+db --> partyApi -- : Party details
+partyApi --> page -- : Respondent details
+page --> user : Display header and Respondent tab
+@enduml

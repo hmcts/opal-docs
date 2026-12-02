@@ -1,0 +1,22 @@
+@startuml
+title Quick search by account number
+actor "User" as user
+participant "Quick Search\n<i>UI</i>" as page <<UI Page>> #lightskyblue
+participant "Search Cases\nPOST /cases/search" as searchApi <<RM API>> #lightgreen
+database "RM Database" as db #Yellow
+user -> page : Enter account number
+page -> searchApi ++ : Submit account number
+searchApi -> db ++ : Find the authorised account by account number
+db --> searchApi -- : Matched account ID, account type and associated case
+alt Matched account is a Major Creditor
+searchApi --> page : Major Creditor account ID and account type
+page --> user : Open Major Creditor Account Details
+else One case matching the Respondent, Applicant or Minor Creditor account number
+searchApi --> page : Matching case, matched account ID and account type
+page --> user : Display Search results with one case row
+else No match
+searchApi --> page : Count zero and empty cases
+page --> user : Display no matching results
+end
+deactivate searchApi
+@enduml
