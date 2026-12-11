@@ -1,0 +1,13 @@
+@startuml
+title Get Document Instances
+actor "Opal User" as user
+
+participant "Get Document Instances" as finesService <<Fines Service API>> #LightSkyBlue
+database "Opal Fines Database" as finesDb #LightGreen
+
+user --> finesService ++ : Request to get document instances
+finesService -> finesService : Checks if feature flag for this API is enabled
+finesService -> finesDb ++ : Get associated Document instances (joined onto the documents table)
+finesDb --> finesService -- : Return associated Document Instance records
+finesService --> user --: Return success response with document instance details
+@enduml

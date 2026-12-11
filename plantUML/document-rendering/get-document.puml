@@ -1,0 +1,13 @@
+@startuml
+title Get Document
+actor "Opal User" as user
+
+participant "Get Document" as finesService <<Fines Service API>> #LightSkyBlue
+database "Opal Fines Database" as finesDb #LightGreen
+
+user --> finesService ++ : Request to get document
+finesService -> finesService : Checks if feature flag for this API is enabled
+finesService -> finesDb ++ : Get associated Document
+finesDb --> finesService -- : Return associated Document record
+finesService --> user --: Return success response with document details
+@enduml

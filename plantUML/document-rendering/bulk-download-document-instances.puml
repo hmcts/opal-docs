@@ -1,0 +1,32 @@
+@startuml
+title Bulk download document instances
+actor "Opal User" as user
+
+participant "Bulk Download Document Instances" as finesService <<Fines Service API>> #LightSkyBlue
+database "Opal Fines Database" as finesDb #LightGreen
+database "Documents Blob Storage Container" as documentsContainer #LightGreen
+queue "pdpl-logging-queue" as pdplQueue <<Logging Service Queue>> #lightgreen
+
+user --> finesService ++ : Request to bulk download document insntaces
+finesService -> finesService : Checks if feature flag for this API is enabled
+finesService -> finesDb ++ : Get associated Document instances
+finesDb --> finesService -- : Return associated Document Instance records
+alt All requested document instances have a status of 'READY'
+    finesService -> finesDb ++ : Update all document instance records with update status to 'PROCESSING_DOWNLOAD_REQUEST' (and commit transaction)
+    finesDb --> finesService -- : Confirmation of document instance record updates
+    finesService --> finesService ++ : Start PDF creation
+    loop for every document instance
+        finesService -> documentsContainer ++ : Get document instance content from blob storage
+        documentsContainer --> finesService -- : Return document instance content
+        finesService --> finesService : Add document instance content to PDF (Using a streaming response and a memory efficient merge process (avoiding loading all files into memory at once, etc))
+        finesService --> pdplQueue ++ : Log document instance download request (Using pdpl data from document instance record)
+        pdplQueue --> finesService -- : Confirmation of message sent
+    end
+    finesService -> finesDb ++ : Update all document instance records with update status to 'DOWNLOADED'
+    finesDb --> finesService -- : Confirmation of document instance record updates
+    finesService -> user : Return success response with PDF file
+else
+    finesService -> user : Return error response indicating that one or more of the requested document instances are not ready for download
+end
+finesService --> user --: Return success response with document instance details
+@enduml
