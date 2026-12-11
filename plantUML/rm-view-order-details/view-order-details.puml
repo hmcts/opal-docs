@@ -1,0 +1,13 @@
+@startuml
+title View order details
+actor "Caseworker" as user
+participant "Respondent account – Orders tab\n<i>UI</i>" as portal <<UI Page>> #lightskyblue
+participant "Get Respondent Account Orders\nGET /respondent-accounts/{respondentAccountId}/orders" as maint <<Opal API>> #lightgreen
+database "Maintenance Database" as db #Yellow
+user -> portal : Select Orders
+portal -> maint : Load current orders
+maint -> db : Read the account, current terms and creditors
+db --> maint : Order details and account version
+maint --> portal : Orders and ETag
+portal --> user : Display the order and its current terms
+@enduml
