@@ -1,0 +1,13 @@
+@startuml
+title View Respondent header — reuse
+actor "Caseworker" as user
+participant "Respondent account details\n<i>UI</i>" as portal <<UI Page>> #lightskyblue
+participant "Get Respondent Account Header Summary\nGET /respondent-accounts/{respondentAccountId}/header-summary" as maint <<Opal API>> #lightgreen
+database "Maintenance Database" as db #Yellow
+user -> portal : Open or refresh Respondent account
+portal -> maint : Load account header
+maint -> db : Read shared Header and Respondent relationship
+db --> maint : Header details and account version
+maint --> portal : Header and account version
+portal --> user : Display shared account Header
+@enduml
