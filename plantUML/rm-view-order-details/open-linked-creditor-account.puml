@@ -1,0 +1,23 @@
+@startuml
+title
+From an order term, select the linked creditor account
+Minor Creditor example. Equivalent journeys for Applicant and Major Creditor accounts
+end title
+actor "User" as user
+participant "Respondent account\nOrders tab" as orders <<UI Page>> #lightskyblue
+participant "Minor Creditor account" as page <<UI Page>> #lightskyblue
+participant "opal-maintenance-service" as api <<Opal API>> #lightgreen
+database "Maintenance Database" as db #Yellow
+note over orders : The displayed term links to a Minor Creditor account.
+user -> orders : Select the creditor account link
+orders -> page : Open the linked account using creditorAccountId
+page -> api : Get Minor Creditor Account Header Summary\nGET /minor-creditor-accounts/{creditorAccountId}/header-summary
+api -> db : Read header summary for the linked account
+db --> api : Header summary
+api --> page : Header summary
+page -> api : Get Minor Creditor Account At a Glance\nGET /minor-creditor-accounts/{creditorAccountId}/at-a-glance
+api -> db : Read At a Glance details for the linked account
+db --> api : At a Glance details
+api --> page : At a Glance details
+page --> user : Display the Minor Creditor header summary and At a Glance details
+@enduml
