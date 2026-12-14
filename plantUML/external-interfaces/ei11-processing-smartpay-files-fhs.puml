@@ -2,10 +2,10 @@
 title EI11 - Processing Smartpay files in the File Handler Service
 
 participant "Kubernetes CronJob" as cronjob <<External System>> #LightCoral
-participant "File Handler Service" as fileHandler #LightSkyBlue
-database "BAIS SFTP Server" as bais #LightCoral
-database "File Handler Database" as fileDb #LightGreen
-database "File Handler Blob Storage" as blobStore #LightGreen
+participant "Smartpay File Processor" as fileHandler <<File Handler Service>> #LightSkyBlue
+database "baisSftpServer SFTP Server" as baisSftpServer <<External System>> #LightCoral
+database "File Handler Database" as fileDb <<DB>> #LightGreen
+database "File Handler Blob Storage" as blobStore <<Blob Storage>> #LightGreen
 queue "Fines Interface File Preprocessing Queue" as finesQueue <<Queue>> #LightGreen
 
 
@@ -15,8 +15,8 @@ legend
 endlegend
 
 cronjob -> fileHandler ++ : Trigger the Smartpay file transfer job
-fileHandler -[#red]> bais ++ : Retrieve matching Smartpay files
-bais -[#red]-> fileHandler -- : Return files
+fileHandler -[#red]> baisSftpServer ++ : Retrieve matching Smartpay files
+baisSftpServer -[#red]-> fileHandler -- : Return files
 
 loop Each new Smartpay file
     fileHandler -[#red]> blobStore ++ : Store the original file
@@ -36,8 +36,8 @@ loop Each new Smartpay file
     end
 
     opt SOURCE eligible for cleanup
-        fileHandler -[#red]> bais ++ : Delete the original file from BAIS
-        bais -[#red]-> fileHandler -- : Return deletion result
+        fileHandler -[#red]> baisSftpServer ++ : Delete the original file from baisSftpServer
+        baisSftpServer -[#red]-> fileHandler -- : Return deletion result
     end
 end
 fileHandler --> cronjob -- : Exit job
