@@ -10,30 +10,35 @@ queue "Fines Interface File Preprocessing Queue" as finesQueue <<Queue>> #LightG
 
 
 legend
-  Black arrows show EI11 Smartpay extraction.
+  Black arrows show the EI11 CronJob and Smartpay extraction.
   <color:red>Red arrows show existing framework behaviour outside EI11.</color>
 endlegend
 
-cronjob -> fileHandler : Trigger the Smartpay file transfer job
-fileHandler -[#red]> bais : Retrieve matching Smartpay files
-bais -[#red]-> fileHandler : Return files
+cronjob -> fileHandler ++ : Trigger the Smartpay file transfer job
+fileHandler -[#red]> bais ++ : Retrieve matching Smartpay files
+bais -[#red]-> fileHandler -- : Return files
 
 loop Each new Smartpay file
-    fileHandler -[#red]> blobStore : Store the original file
-    fileHandler -[#red]> fileDb : Create the SOURCE record
+    fileHandler -[#red]> blobStore ++ : Store the original file
+    blobStore -[#red]-> fileHandler -- : Confirm storage
+    fileHandler -[#red]> fileDb ++ : Create the SOURCE record
+    fileDb -[#red]-> fileHandler -- : Confirm record creation
 
     fileHandler -> fileHandler : Extract Smartpay transactions and group them by business unit
 
     loop Each business unit extract
-        fileHandler -[#red]> blobStore : Store SOURCE_JSON
-        fileHandler -[#red]> fileDb : Create the SOURCE_JSON record linked to SOURCE
-        fileDb -[#red]-> fileHandler : Return the SOURCE_JSON interface file ID
-        fileHandler -[#red]> finesQueue : Publish the SOURCE_JSON interface file ID
+        fileHandler -[#red]> blobStore ++ : Store SOURCE_JSON
+        blobStore -[#red]-> fileHandler -- : Confirm storage
+        fileHandler -[#red]> fileDb ++ : Create the SOURCE_JSON record linked to SOURCE
+        fileDb -[#red]-> fileHandler -- : Return the SOURCE_JSON interface file ID
+        fileHandler -[#red]> finesQueue ++ : Publish the SOURCE_JSON interface file ID
+        finesQueue -[#red]-> fileHandler -- : Acknowledge publication
     end
 
     opt SOURCE eligible for cleanup
-        fileHandler -[#red]> bais : Delete the original file from BAIS
+        fileHandler -[#red]> bais ++ : Delete the original file from BAIS
+        bais -[#red]-> fileHandler -- : Return deletion result
     end
 end
-fileHandler --> cronjob : Exit job
+fileHandler --> cronjob -- : Exit job
 @enduml
