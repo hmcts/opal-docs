@@ -3,7 +3,7 @@ title EI11 - Processing Smartpay files in the File Handler Service
 
 participant "Kubernetes CronJob" as cronjob <<External System>> #LightCoral
 participant "Smartpay File Processor" as fileHandler <<File Handler Service>> #LightSkyBlue
-database "baisSftpServer SFTP Server" as baisSftpServer <<External System>> #LightCoral
+database "BAIS SFTP Server" as baisSftpServer <<External System>> #LightCoral
 database "File Handler Database" as fileDb <<DB>> #LightGreen
 database "File Handler Blob Storage" as blobStore <<Blob Storage>> #LightGreen
 queue "Fines Interface File Preprocessing Queue" as finesQueue <<Queue>> #LightGreen
