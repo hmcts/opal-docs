@@ -1,6 +1,6 @@
 @startuml
 title View Respondent header — reuse
-actor "Caseworker" as user
+actor "User" as user
 participant "Respondent account details\n<i>UI</i>" as portal <<UI Page>> #lightskyblue
 participant "Get Respondent Account Header Summary\nGET /respondent-accounts/{respondentAccountId}/header-summary" as maint <<Opal API>> #lightgreen
 database "Maintenance Database" as db #Yellow
