@@ -35,10 +35,8 @@ loop Each new Smartpay file
         finesQueue -[#red]-> fileHandler -- : Acknowledge publication
     end
 
-    opt SOURCE eligible for cleanup
-        fileHandler -[#red]> baisSftpServer ++ : Delete the original file from baisSftpServer
-        baisSftpServer -[#red]-> fileHandler -- : Return deletion result
-    end
+    fileHandler -[#red]> baisSftpServer ++ : Delete the original file from BAIS
+    baisSftpServer -[#red]-> fileHandler -- : Return deletion result
 end
 fileHandler --> cronjob -- : Exit job
 @enduml
