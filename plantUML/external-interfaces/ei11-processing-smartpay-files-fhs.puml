@@ -6,7 +6,7 @@ participant "Smartpay File Processor" as fileHandler <<File Handler Service>> #L
 database "BAIS SFTP Server" as baisSftpServer <<External System>> #LightCoral
 database "File Handler Database" as fileDb <<DB>> #LightGreen
 database "File Handler Blob Storage" as blobStore <<Blob Storage>> #LightGreen
-queue "Fines Interface File Preprocessing Queue" as finesQueue <<Queue>> #LightGreen
+queue "Interface File Preprocessing Queue" as finesQueue <<Queue>> #LightGreen
 
 
 legend
