@@ -1,0 +1,46 @@
+@startuml
+title Document Instance Rendering Queue Subscriber
+queue "document-instance-rendering-queue" as documentInstanceRenderingQueue <<Fines Service Queue>> #lightgreen
+participant "Document Rendering Service" as finesService <<Fines Service>> #LightSkyBlue
+database "Opal Fines Database" as finesDb #LightGreen
+database "Documents Blob Storage Container" as documentsContainer #LightGreen
+participant "Document Rendering Service" as docRenderingService <<Common Lib (In fines))>> #lightgreen
+participant "Docmosis Render API" as docmosisRender <<Docmosis API>> #lightgreen
+queue "pdpl-logging-queue" as pdplQueue <<Logging Service Queue>> #lightgreen
+
+note over documentInstanceRenderingQueue, pdplQueue
+  <color:red>Red lines were completed within
+  <color:red>TDIA: Printing - Documents to Download and Print & Reprint
+end note
+
+documentInstanceRenderingQueue -[#red]> finesService ++ : <color:red>Document instance id from rendering queue</color>
+finesService -[#red]> finesDb ++ : <color:red>Get associated Document Instance record</color>
+finesDb -[#red]-> finesService -- : <color:red>Return associated Document Instance record</color>
+finesService -[#red]> documentsContainer ++ : <color:red>Get document instance content from blob storage</color>
+documentsContainer -[#red]-> finesService -- : <color:red>Return document instance content</color>
+
+finesService -[#red]-> pdplQueue ++ : <color:red>Log document instance rendering request (Using pdpl data from document instance record)</color>
+pdplQueue -[#red]-> finesService -- : <color:red>Confirmation of message sent</color>
+finesService -[#red]-> docRenderingService ++ : <color:red>Request to render document instance content</color>
+docRenderingService -[#red]-> docmosisRender ++ : <color:red>Request to generate pdf</color>
+docmosisRender -[#red]-> docRenderingService -- : <color:red>Return generated pdf</color>
+docRenderingService -[#red]-> finesService -- : <color:red>Return generated pdf</color>
+finesService -[#red]> documentsContainer ++ : <color:red>Add rendered document instance content to blob storage</color>
+documentsContainer -[#red]-> finesService -- : <color:red>Confirmation of storage</color>
+finesService -[#red]> finesDb ++ : <color:red>Update document instance files table with a reference to the rendered document blob store location</color>
+finesDb -[#red]-> finesService -- : <color:red>Confirmation of document instance files record update</color>
+
+finesService -> finesDb ++ : Check whether the document instance's business unit supports bulk printing for the document
+finesDb --> finesService -- : Return bulk printing support for the business unit and document
+
+alt Business unit supports bulk printing for the document
+    finesService -> finesDb ++ : Update document instance record with status READY_FOR_BULK_PRINT
+    finesDb --> finesService -- : Confirmation of document instance record update
+else Business unit does not support bulk printing for the document
+    finesService -[#red]> finesDb ++ : <color:red>Update document instance record with update status to READY</color>
+    finesDb -[#red]-> finesService -- : <color:red>Confirmation of document instance record update</color>
+end
+
+finesService -[#red]> documentInstanceRenderingQueue -- : <color:red>Acknowledge message from rendering queue</color>
+
+@enduml

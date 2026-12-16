@@ -1,0 +1,56 @@
+@startuml
+title "File Handler - Bulk Printing Queue Subscriber"
+
+queue "bulk-printing-queue" as bulkPrintingQueue <<Fines Service Queue>> #lightgreen
+participant "Bulk Printing Queue Subscriber" as fileHandlerService <<File Handler Service>> #LightSkyBlue
+database "Opal Blob Storage\ndocument-instances container" as documentInstancesContainer <<Blob Store>> #LightGreen
+database "File Handler Database" as fileHandlerDb <<DB>> #LightGreen
+database "File Handler Blob Storage\nbulk-printing container" as bulkPrintingContainer <<Blob Store>> #LightGreen
+queue "pdpl-logging-queue" as pdplQueue <<Logging Service Queue>> #lightgreen
+database "BAIS SFTP Server" as baisSftpServer <<External System>> #LightCoral
+
+bulkPrintingQueue -> fileHandlerService ++ : Receive message containing a group of document instances
+
+note over fileHandlerService, documentInstancesContainer
+    Download PDFs or an existing ZIP, create the ZIP and upload using streaming and bounded buffers.
+    Avoid holding complete PDFs or the complete ZIP in memory.
+    Bound download concurrency and temporary storage usage;
+    close streams and clean up temporary files on success or failure.
+end note
+
+fileHandlerService -> fileHandlerDb ++ : Find TRANSFORMED interface file for interface_job_id from the source JSON payload
+fileHandlerDb --> fileHandlerService -- : Return existing TRANSFORMED file and blob storage reference, if present
+
+alt TRANSFORMED interface file already exists
+    fileHandlerService -> bulkPrintingContainer ++ : Download existing TRANSFORMED ZIP using its blob storage reference
+    bulkPrintingContainer --> fileHandlerService -- : Return existing ZIP using streaming and bounded buffers
+else No TRANSFORMED interface file exists
+    group DB Transaction
+        fileHandlerService -> fileHandlerService : Begin transaction
+        loop For each document instance in the group
+            fileHandlerService -> documentInstancesContainer ++ : Download associated document instance PDF
+            documentInstancesContainer --> fileHandlerService -- : Return PDF
+            fileHandlerService -> fileHandlerService : Rename PDF according to the functional specification naming convention
+        end
+
+        fileHandlerService -> fileHandlerService : Zip all renamed PDFs into a single ZIP file\nName ZIP according to the functional specification naming convention
+        fileHandlerService -> bulkPrintingContainer ++ : Upload original queue JSON payload as SOURCE_JSON
+        bulkPrintingContainer --> fileHandlerService -- : Return SOURCE_JSON blob storage reference
+        fileHandlerService -> fileHandlerDb ++ : Create SOURCE_JSON record in interface files table\nfor the original queue JSON payload, including interface_job_id and the returned blob storage reference
+        fileHandlerDb --> fileHandlerService -- : Confirmation of SOURCE_JSON interface file creation
+        fileHandlerService -> bulkPrintingContainer ++ : Upload bulk printing ZIP as TRANSFORMED using streaming and bounded buffers
+        bulkPrintingContainer --> fileHandlerService -- : Return TRANSFORMED blob storage reference
+        fileHandlerService -> fileHandlerDb ++ : Create TRANSFORMED record in interface files table\nwith interface_job_id, the ZIP file details and returned blob storage reference
+        fileHandlerDb --> fileHandlerService -- : Confirmation of TRANSFORMED interface file creation
+        fileHandlerService -> fileHandlerDb ++ : Commit transaction
+        fileHandlerDb --> fileHandlerService -- : Confirmation of commit
+    end
+end
+
+fileHandlerService -> pdplQueue ++ : Send PDPL log message for the bulk printing upload to BAIS
+pdplQueue --> fileHandlerService -- : Confirmation of message sent
+fileHandlerService -> baisSftpServer ++ : Upload bulk printing ZIP file
+baisSftpServer --> fileHandlerService -- : Confirmation of upload
+fileHandlerService --> bulkPrintingQueue -- : Acknowledge and dequeue the processed message
+
+@enduml

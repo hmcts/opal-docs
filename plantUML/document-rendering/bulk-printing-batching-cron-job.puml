@@ -1,0 +1,26 @@
+@startuml
+title "Fines - Cron Job for Bulk Printing Batching"
+
+participant "Kubernetes CronJob" as cronjob <<External System>> #LightCoral
+participant "Bulk Printing Batching Service" as bulkPrintingBatchingService <<Fines Service>> #LightSkyBlue
+database "Fines Database" as finesDb <<DB>> #LightGreen
+queue "bulk-printing-queue" as bulkPrintingQueue <<Fines Service Queue>> #lightgreen
+
+cronjob -> bulkPrintingBatchingService ++ : Trigger bulk printing batching
+bulkPrintingBatchingService -> bulkPrintingBatchingService : Check operational feature flag 'Bulk Printing batching Job'
+
+alt Operational feature flag is enabled
+    bulkPrintingBatchingService -> finesDb ++ : Call stored procedure p_int_bulk_print(batch_number)\n(batch number is configurable)
+    finesDb --> bulkPrintingBatchingService -- : Return JSON array of JSON objects\n(each object contains a group of document instances)
+
+    loop For each group of document instances in the returned JSON array
+        bulkPrintingBatchingService -> bulkPrintingQueue ++ : Send a single message containing the group's JSON object
+        bulkPrintingQueue --> bulkPrintingBatchingService -- : Confirmation of message sent
+    end
+else Operational feature flag is disabled
+    bulkPrintingBatchingService -> bulkPrintingBatchingService : Skip bulk printing batching
+    bulkPrintingBatchingService -> bulkPrintingBatchingService : Log "Bulk printing batching job skipped: operational feature flag 'Bulk Printing batching Job' is disabled"
+end
+
+bulkPrintingBatchingService --> cronjob -- : Exit process
+@enduml

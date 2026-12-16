@@ -7,7 +7,7 @@ database "Opal Fines Database" as finesDb #LightGreen
 
 user --> finesService ++ : Request to get documents
 finesService -> finesService : Checks if feature flag for this API is enabled
-finesService -> finesDb ++ : Get associated Document
+finesService -> finesDb ++ : Get associated Documents
 finesDb --> finesService -- : Return associated Document records
 finesService --> user --: Return success response with documents details
 @enduml
